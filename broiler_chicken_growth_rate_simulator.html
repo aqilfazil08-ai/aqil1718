@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Broiler Growth Rate Analysis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans p-4 md:p-8">
+
+    <div class="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl p-6">
+        <header class="mb-8 border-b pb-4">
+            <h1 class="text-3xl font-bold text-emerald-700">Animal Growth Rate Analysis</h1>
+            <p class="text-slate-600 mt-2">Modeling daily weight gain in Malaysian Broiler Farming (Cobb 500/Ross 308 standards).</p>
+        </header>
+
+        <div class="grid md:grid-cols-2 gap-8 mb-8">
+            <div class="bg-emerald-50 p-4 rounded-xl border border-emerald-100">
+                <h2 class="font-bold text-emerald-800 mb-2">The Bioscience Problem</h2>
+                <p class="text-sm text-emerald-900">
+                    In commercial poultry farming, understanding the <strong>rate of gain</strong> is critical for feed conversion efficiency. We model the weight $f(x)$ of a broiler chicken over $x$ days using a logistic-style growth function:
+                </p>
+                <p class="text-center font-mono py-2 bg-white mt-2 rounded">
+                    $f(x) = \frac{4200}{1 + 20e^{-0.15x}}$
+                </p>
+                <p class="text-xs text-slate-500 mt-2">* Data points derived from typical Cobb 500 growth curves used in local industry benchmarks.</p>
+            </div>
+
+            <div class="bg-blue-50 p-4 rounded-xl border border-blue-100">
+                <h2 class="font-bold text-blue-800 mb-2">Mathematical Calculus</h2>
+                <p class="text-sm text-blue-900">
+                    The derivative $f'(x)$ represents the <strong>Instantaneous Growth Rate</strong> (grams per day):
+                </p>
+                <p class="text-center font-mono py-2 bg-white mt-2 rounded">
+                    $f'(x) = \frac{12600e^{-0.15x}}{(1 + 20e^{-0.15x})^2}$
+                </p>
+            </div>
+        </div>
+
+        <div class="relative h-96 w-full mb-6">
+            <canvas id="growthChart"></canvas>
+        </div>
+
+        <div id="inspector" class="p-4 bg-slate-800 text-white rounded-xl text-center shadow-inner">
+            Click on the graph line to inspect the growth rate at a specific age.
+        </div>
+    </div>
+
+    <script>
+        const ctx = document.getElementById('growthChart').getContext('2d');
+        
+        // Growth function f(x)
+        function f(x) { return 4200 / (1 + 20 * Math.exp(-0.15 * x)); }
+        
+        // Derivative function f'(x)
+        function df(x) { 
+            const e = Math.exp(-0.15 * x);
+            return (12600 * e) / Math.pow(1 + 20 * e, 2); 
+        }
+
+        const days = Array.from({length: 43}, (_, i) => i);
+        const weights = days.map(d => f(d));
+
+        const chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: days,
+                datasets: [{
+                    label: 'Weight (grams)',
+                    data: weights,
+                    borderColor: '#059669',
+                    backgroundColor: '#10b981',
+                    tension: 0.3
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                onClick: (event, elements) => {
+                    if (elements.length > 0) {
+                        const index = elements[0].index;
+                        const day = days[index];
+                        const weight = weights[index].toFixed(1);
+                        const rate = df(day).toFixed(1);
+                        
+                        document.getElementById('inspector').innerHTML = `
+                            <span class="text-emerald-400 font-bold">Day ${day}:</span> 
+                            Weight is <strong>${weight}g</strong>. 
+                            Growth rate is <strong>${rate}g/day</strong>.
+                            <p class="text-xs mt-1 opacity-80">
+                                ${rate > 80 ? 'High peak growth! Monitor feed intake closely.' : 'Steady growth phase.'}
+                            </p>
+                        `;
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
